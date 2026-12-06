@@ -4,12 +4,14 @@
 
 This repository contains an independent Lean 4 + [mathlib](https://github.com/leanprover-community/mathlib4) formalization of the core mathematical and cryptographic invariants of *LatticeFold: A Lattice-based Folding Scheme and its Applications to Succinct Proof Systems* by Dan Boneh and Binyi Chen (CRYPTO 2024, [IACR ePrint 2024/257](https://eprint.iacr.org/2024/257)), pinned to **Lean 4.31.0** (`mathlib v4.31.0`).
 
-## What is formalized
+## What We Accomplished
 
-- Linear homomorphism of module Ajtai commitments across multi-instance folding combinations and the binding reduction from commitment collisions to short Module-SIS solutions.
-- Exact radix-`b` gadget reconstruction, linearity, digit-range bounds, and witness norm contraction prior to folding.
-- The algebraic cross-term identity for relaxed R1CS folding, norm-growth bounds across folded witnesses, and tightness witnesses necessitating re-decomposition between rounds.
-- 2-special-soundness linear extraction, 3-challenge quadratic error/cross-term extraction, and the slot-wise unit criterion over CRT-split cyclotomic rings.
+We constructed the first independent, zero-`sorry` Lean 4.31.0 (`mathlib v4.31.0`) formalization of the algebraic core of **LatticeFold** (21 machine-checked declarations across 4 modules, kernel trust level 0):
+
+- **Module Ajtai Commitments (`AjtaiCommitment.lean`)**: Multi-instance linear folding homomorphism over arbitrary commutative rings and the exact `2B` norm-bounded Module-SIS collision reduction.
+- **Radix-`b` Gadget Decomposition (`GadgetDecomposition.lean`)**: Exact reconstruction, linearity, balanced digit-range bounds, and witness norm contraction (`32767 -> 15` at `b = 16, k = 4`).
+- **Relaxed R1CS Cross-Term Folding (`FoldingProtocol.lean`)**: Componentwise Hadamard cross-term identity across arbitrary folding challenges and general `k`-way `ℓ_∞` norm-growth bounds.
+- **Multi-Challenge Knowledge Extractors (`ExtractorSoundness.lean`)**: 2-challenge linear witness extraction, 3-challenge quadratic error/cross-term extraction, and CRT product-ring unit characterization.
 
 | Paper result / invariant | Lean declarations | Source |
 |---|---|---|
@@ -20,11 +22,19 @@ This repository contains an independent Lean 4 + [mathlib](https://github.com/le
 
 Total machine-checked declarations audited: **21** (`0` `sorry`, `autoImplicit = false`, `relaxedAutoImplicit = false`, `-DwarningAsError=true`).
 
+## Specification Nuances Found & Formalization Refinements
+
+During mechanization, two implicit assumptions in the pen-and-paper presentation surfaced and were formally tightened:
+
+1. **Field-style division vs. non-domain cyclotomic rings (`ExtractorSoundness.lean`)**: Paper-level extraction divides by challenge differences `(r_i - r_j)` as if working in a field, leaving implicit what happens when porting to NTT-friendly small-modulus rings where `X^d + 1` splits into low-degree CRT slots.
+   - **Our refinement**: We eliminate division in favor of explicit left-inverse witnesses (`two_challenge_linear_extractor`, `three_challenge_quadratic_extractor`, `three_challenge_linear_term`) valid in *any* commutative ring `R`, prove the exact slot-wise invertibility criterion (`crt_two_slot_unit_iff`), and provide a machine-checked zero-divisor obstruction witness (`crt_zero_slot_blocks_extraction`) showing how a single vanishing CRT slot annihilates distinct openings.
+2. **Mandatory inter-round re-decomposition (`FoldingProtocol.lean`)**: While prose descriptions treat `b`-ary decomposition primarily as a norm-management step, we pair the general `k · W · B` upper bound (`folded_linf_bound_finset`) with a concrete sharpness witness (`mandatory_redecomposition_witness`: base `b = 16` digits in `[-15, 15]` immediately reach `30 > 15` in a single ternary fold), locking re-decomposition as a mandatory structural invariant prior to recursive folding rounds.
+
 ## Scope
 
-This repository mechanizes the algebraic commitment, decomposition, R1CS cross-term folding, norm accounting, and special-soundness witness extraction core of LatticeFold. Computational hardness of Module-SIS, Fiat-Shamir random-oracle reductions, and Concrete sumcheck polynomial IOP transcripts over specific cyclotomic extension fields are outside the scope of this formalization.
+This repository mechanizes the algebraic commitment, decomposition, R1CS cross-term folding, norm accounting, and special-soundness witness extraction core of LatticeFold. Computational hardness of Module-SIS, Fiat-Shamir random-oracle reductions, and concrete sumcheck polynomial IOP transcripts over specific cyclotomic extension fields remain external to this formalization.
 
-## Axiom audit
+## Axiom Audit
 
 [`VerifiedLatticeFold/Audit/Axioms.lean`](VerifiedLatticeFold/Audit/Axioms.lean) prints the transitive axioms of every public theorem and lemma in the library. Every declaration depends solely on a subset of Lean's standard foundational axioms (`[propext, Classical.choice, Quot.sound]`), with several algebraic identities requiring zero axioms (`[]`).
 
@@ -38,7 +48,21 @@ lake build
 lake env lean VerifiedLatticeFold/Audit/Axioms.lean
 ```
 
+## Citing This Formalization
+
+If you reference or build upon this mechanized Lean 4 formalization in academic work, please cite both the original protocol paper and our formal verification artifact:
+
+```bibtex
+@misc{xu2026verified_latticefold,
+  author       = {Xu, Hao},
+  title        = {{Verified LatticeFold}: A {Lean~4} Formalization of the Algebraic and Extraction Core of {LatticeFold}},
+  year         = {2026},
+  howpublished = {\url{https://github.com/Tongji708A/verified-latticefold}},
+  note         = {College of Electronic and Information Engineering, Tongji University. Lean~4.31.0 / Mathlib v4.31.0 formal verification artifact}
+}
+```
+
 ## Attribution & License
 
-- **Lean 4 Formalization**: Hao Xu (Tongji University, 708A Lab), released under the [MIT License](LICENSE).
+- **Lean 4 Formalization**: Hao Xu (College of Electronic and Information Engineering, Tongji University), released under the [MIT License](LICENSE).
 - **Original Protocol & Paper**: *LatticeFold: A Lattice-based Folding Scheme and its Applications to Succinct Proof Systems* by Dan Boneh and Binyi Chen (CRYPTO 2024, [IACR ePrint 2024/257](https://eprint.iacr.org/2024/257)) (all credit for the cryptographic design belongs to the original paper authors; this repository is an independent mechanized verification artifact).

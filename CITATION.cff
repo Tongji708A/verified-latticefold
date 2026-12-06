@@ -1,9 +1,11 @@
 cff-version: 1.2.0
-message: "If you use this Lean 4 formalization, please cite both the original paper and this repository."
+message: "If you use this Lean 4 formalization, please cite both the original protocol paper and this repository."
 title: "Verified LatticeFold in Lean 4"
 authors:
   - family-names: Xu
     given-names: Hao
-    affiliation: "Tongji University"
+    affiliation: "College of Electronic and Information Engineering, Tongji University"
 license: MIT
+url: "https://github.com/Tongji708A/verified-latticefold"
 repository-code: "https://github.com/Tongji708A/verified-latticefold"
+date-released: "2026-12-06"
