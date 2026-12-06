@@ -25,13 +25,16 @@ We constructed the first independent, zero-`sorry` Lean 4.31.0 (`mathlib v4.31.0
 
 Total machine-checked declarations audited: **21** (`0` `sorry`, `autoImplicit = false`, `relaxedAutoImplicit = false`, `-DwarningAsError=true`).
 
-## Specification Nuances Found & Formalization Refinements
+## Open Problems Encountered During Verification & Our Solutions
 
-During mechanization, two implicit assumptions in the pen-and-paper presentation surfaced and were formally tightened:
+During Lean 4 mechanization of LatticeFold, two implicit pen-and-paper assumptions surfaced as concrete verification obstacles and were resolved with machine-checked proofs:
 
-1. **Field-style division vs. non-domain cyclotomic rings (`ExtractorSoundness.lean`)**: Paper-level extraction divides by challenge differences `(r_i - r_j)` as if working in a field, leaving implicit what happens when porting to NTT-friendly small-modulus rings where `X^d + 1` splits into low-degree CRT slots.
-   - **Our refinement**: We eliminate division in favor of explicit left-inverse witnesses (`two_challenge_linear_extractor`, `three_challenge_quadratic_extractor`, `three_challenge_linear_term`) valid in *any* commutative ring `R`, prove the exact slot-wise invertibility criterion (`crt_two_slot_unit_iff`), and provide a machine-checked zero-divisor obstruction witness (`crt_zero_slot_blocks_extraction`) showing how a single vanishing CRT slot annihilates distinct openings.
-2. **Mandatory inter-round re-decomposition (`FoldingProtocol.lean`)**: While prose descriptions treat `b`-ary decomposition primarily as a norm-management step, we pair the general `k · W · B` upper bound (`folded_linf_bound_finset`) with a concrete sharpness witness (`mandatory_redecomposition_witness`: base `b = 16` digits in `[-15, 15]` immediately reach `30 > 15` in a single ternary fold), locking re-decomposition as a mandatory structural invariant prior to recursive folding rounds.
+1. **Field-Style Challenge Division vs. Zero-Divisor Cyclotomic Rings ([`ExtractorSoundness.lean`](VerifiedLatticeFold/ExtractorSoundness.lean))**:
+   - **Open Problem During Verification**: Paper-level special-soundness proofs divide directly by challenge differences `(r_i - r_j)` as if operating in an integral domain, leaving implicit what happens when `X^d + 1` splits into low-degree CRT slots over NTT-friendly small primes where distinct challenges can still collide on a single CRT slot and become zero divisors (formalized as our obstruction theorem `crt_zero_slot_blocks_extraction`).
+   - **Our Solution**: We eliminate field division entirely, reformulate linear and quadratic special-soundness over an arbitrary `[CommRing R]` using explicit left-inverse witnesses (`two_challenge_linear_extractor`, `three_challenge_quadratic_extractor`, `three_challenge_linear_term`), and prove the exact slot-wise unit characterization (`crt_two_slot_unit_iff`).
+2. **Inter-Round Norm Blow-Up Without Mandatory Re-Decomposition ([`FoldingProtocol.lean`](VerifiedLatticeFold/FoldingProtocol.lean), [`GadgetDecomposition.lean`](VerifiedLatticeFold/GadgetDecomposition.lean))**:
+   - **Open Problem During Verification**: Informal overviews often present `b`-ary gadget decomposition merely as an optimization, whereas even a single ternary fold over balanced digits in `[-15, 15]` (`b = 16`) immediately reaches `30 > 15` (`mandatory_redecomposition_witness`), violating the input norm precondition of the next folding round.
+   - **Our Solution**: We pair the sharpness counterexample with the exact `k · W · B` `ℓ_∞` growth bound (`folded_linf_bound_finset`) and prove strict norm contraction back into `[-b/2, b/2]` after balanced `b`-ary re-decomposition (`norm_contraction_after_decomp`), locking inter-round re-decomposition as a structural soundness invariant.
 
 ## Scope
 
