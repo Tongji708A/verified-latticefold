@@ -111,7 +111,7 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "verified-latticefold",
+ "name": "verified_latticefold",
  "lakeDir": ".lake",
  "fixedToolchain": false
 }
